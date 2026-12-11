@@ -9,6 +9,7 @@ struct SessionMenu: View {
         VStack(alignment: .leading, spacing: 12) {
             sessionList
             Divider()
+            CastMenu(deckURL: model.deckURL, devices: model.castDevices.devices, cast: model.cast)
             DeckActions(deckURL: model.deckURL, serverError: model.serverError)
         }
         .padding(12)

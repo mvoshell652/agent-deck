@@ -9,6 +9,8 @@ final class AppModel {
     static let eventLog = URL.homeDirectory.appending(path: ".agentdeck/events.jsonl")
 
     let store = SessionStore()
+    let castDevices = CastDeviceBrowser()
+    let cast = CastController()
     private(set) var deckURL: URL?
     private(set) var serverError: String?
 
@@ -32,6 +34,7 @@ final class AppModel {
             serverError = error.localizedDescription
         }
         self.server = server
+        castDevices.start()
 
         refreshLoop = Task { [weak self] in
             var tick = 0

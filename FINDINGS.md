@@ -16,6 +16,8 @@ Running log for the v0 prototype. Started 2026-12-10.
 - **Needs-you signals.** Desktop sessions send `Notification` with `notification_type: permission_prompt` ("Claude needs your permission to use AskUserQuestion") when they ask a question. `PreToolUse` for `AskUserQuestion` or `ExitPlanMode` is a second signal. Either turns the card red, and the next PostToolUse, prompt, Stop or SessionEnd clears it.
 - **Status rules,** covered by Swift Testing in `Tests/`: tool use means working; a permission prompt means needs you until the tool runs, and a parallel subagent's tool call doesn't clear it; Stop means idle; SessionEnd or an exited process means done; no events for 10 minutes means stale, except when the session needs you.
 
+- **Cast to TV (native, no Chrome tab): works.** Tested 2026-12-10 on a Google TV Streamer. The menu bar app finds receivers with Bonjour (`_googlecast._tcp`, name from the TXT record's `fn`). It opens TLS to port 8009 and speaks Cast v2 itself: hand-encoded `CastMessage` protobuf frames with no dependency, CONNECT, PING/PONG every 5 s, then LAUNCH of the community **DashCast** receiver (`84912283`). Once RECEIVER_STATUS reports its `transportId`, it sends `{"url": <deck>, "force": true}` on `urn:x-cast:es.offd.dashcast`. `force` makes the TV navigate straight to the deck, which avoids the HTTPS receiver blocking a plain-HTTP iframe. The page keeps its own SSE connection to the Mac.
+
 ## Judgment calls
 
 - `idle_prompt` notifications ("waiting for your input", sent about 60 s after every reply) do **not** count as needs-you, or every idle card would turn red.
@@ -28,6 +30,8 @@ Running log for the v0 prototype. Started 2026-12-10.
 - **No auth on the LAN server.** Anyone on the network can read session titles, current tools and reply snippets. The server binds only to the LAN address, and requests with an unexpected `Host` header get 403, which blocks DNS-rebinding pages. Don't run it on untrusted Wi-Fi.
 - **The event log holds prompts and tool output.** The hook runs with `umask 077`, so `~/.agentdeck` is readable only by you. The log rotates at 50 MB to `events.jsonl.1`. That's about 1.5 MB per 10 minutes with around 15 busy sessions.
 - **Undocumented sources.** The session files and the Remote Control URL format are internal to Claude Code and could change in any release.
+- **Cast TLS accepts any certificate.** Chromecasts present self-signed certificates, so the client doesn't validate them. That's normal for Cast senders, but a spoofed device on the LAN could receive the deck URL.
+- **DashCast is a community receiver,** not supported by Google, and could disappear. The fallback is a registered Custom Web Receiver ($5 developer account).
 - **Unsigned app.** It's ad-hoc signed, so macOS asks once whether to accept incoming connections. That's expected: the TV and phone load the deck from the Mac.
 
 ## Definition of done (checked 2026-12-10)
@@ -44,11 +48,10 @@ Running log for the v0 prototype. Started 2026-12-10.
 
 - 2026-12-10: separate product from Broom, named **Agent Deck**, with its own public repo.
 - 2026-12-10: the deck is served from the Mac on the LAN (not localhost-only, not a cloud relay), so Chromecasts and phones can load it.
-- 2026-12-10: native casting comes right after v0. A "Cast to TV" menu item, using **our own small Cast v2 client** (mDNS `_googlecast._tcp`, TLS on 8009, heartbeat, receiver launch) with insidegui/ChromeCastCore as a reference. **Try the community DashCast URL receiver first**; if it fails, register a Custom Web Receiver. The Google Cast SDK is iOS-only, and OpenCastSwift and ChromeCastCore are 2019-era Carthage projects.
+- 2026-12-10: native casting, built and working the same day. A "Cast to TV" menu item, using **our own small Cast v2 client** (mDNS `_googlecast._tcp`, TLS on 8009, heartbeat, receiver launch) with insidegui/ChromeCastCore as a reference. **Try the community DashCast URL receiver first**; if it fails, register a Custom Web Receiver. The Google Cast SDK is iOS-only, and OpenCastSwift and ChromeCastCore are 2019-era Carthage projects.
 
 ## Ideas for v1
 
-- Native Cast to TV (above).
 - Send actions back from the deck, such as approving a prompt, through Remote Control.
 - A tvOS app, or a Chromecast receiver page that holds its own SSE connection.
 - Group a session's subagents under it instead of counting their tool calls as the parent's.
