@@ -18,7 +18,7 @@
     --prompt: #7cb7ff;
     --gap: 20px;
     /* About 3 columns on any screen: a TV draws this page at ~1280 px, a desktop at 1920+. */
-    --col: clamp(360px, calc((100vw - 64px - 2 * var(--gap)) / 3), 640px);
+    --col: clamp(300px, calc((100vw - 64px - 2 * var(--gap)) / 3), 640px);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
@@ -281,12 +281,15 @@
   }
   if ("EventSource" in window) {
     const source = new EventSource("/events");
+    let lostServer = false;
     source.onopen = () => {
+      // The server only restarts when the app does, which may bring a new version of this page: load it.
+      if (lostServer) { location.reload(); return; }
       clearInterval(pollTimer); pollTimer = null;
       link.textContent = "live"; link.className = "";
     };
     source.onmessage = (e) => render(JSON.parse(e.data));
-    source.onerror = () => { link.textContent = "reconnecting…"; link.className = "offline"; startPolling(); };
+    source.onerror = () => { lostServer = true; link.textContent = "reconnecting…"; link.className = "offline"; startPolling(); };
   } else {
     startPolling();
   }
