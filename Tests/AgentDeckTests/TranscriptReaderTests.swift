@@ -35,4 +35,10 @@ struct TranscriptReaderTests {
     @Test func subagentLinesAreSkipped() {
         #expect(TranscriptReader.items(in: line(#"{"type":"assistant","uuid":"a2","isSidechain":true,"message":{"content":[{"type":"text","text":"x"}]}}"#)).isEmpty)
     }
+
+    @Test(arguments: ["ToolSearch", "TaskUpdate", "TodoWrite", "mcp__ccd_turn__wrap_up"])
+    func sessionPlumbingToolsAreHidden(name: String) {
+        let items = TranscriptReader.items(in: line(#"{"type":"assistant","uuid":"a3","message":{"content":[{"type":"tool_use","name":"\#(name)","input":{}}]}}"#))
+        #expect(items.isEmpty)
+    }
 }

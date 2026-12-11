@@ -44,6 +44,12 @@ enum TranscriptReader {
         return Array(items.prefix(limit))
     }
 
+    /// Tools that only manage the session itself (task lists, tool loading), never worth showing.
+    static func isPlumbing(_ toolName: String) -> Bool {
+        toolName == "ToolSearch" || toolName.hasPrefix("Task") || toolName == "TodoWrite"
+            || toolName.hasPrefix("mcp__ccd_turn__")
+    }
+
     /// Stream items in one transcript line, in reading order.
     static func items(in object: [String: Any]) -> [TimelineItem] {
         guard let type = object["type"] as? String, type == "user" || type == "assistant",
@@ -69,7 +75,7 @@ enum TranscriptReader {
                 let text = SnippetText.clean(block["text"] as? String ?? "")
                 return text.isEmpty ? nil : TimelineItem(id: id, kind: .reply, text: text, time: time)
             case "tool_use":
-                guard let name = block["name"] as? String else { return nil }
+                guard let name = block["name"] as? String, !isPlumbing(name) else { return nil }
                 let line = ToolSummary.line(name: name, input: block["input"] as? [String: Any] ?? [:])
                 return TimelineItem(id: id, kind: .tool, text: line, time: time)
             default:
