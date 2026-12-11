@@ -30,11 +30,15 @@ Running log for the v0 prototype. Started 2026-12-10.
 - **Undocumented sources.** The session files and the Remote Control URL format are internal to Claude Code and could change in any release.
 - **Unsigned app.** It's ad-hoc signed, so macOS asks once whether to accept incoming connections. That's expected: the TV and phone load the deck from the Mac.
 
-## Not yet verified
+## Definition of done (checked 2026-12-10)
 
-- The deck opening on another device on the network (done criterion 2).
-- Scanning a QR code with an iPhone and landing in the Claude app on that session (done criterion 4). Whether `claude.ai/code/session_…` opens the app or Safari is still open.
-- Readability from 3 m on a TV (done criterion 5).
+| # | Criterion | Result |
+|---|---|---|
+| 1 | Two or more sessions in different repos show with correct live status | Pass. Live sessions across several repos, working, idle and done |
+| 2 | Deck opens on another device and updates within about 2 s | Pass on iPhone/iPad over Wi-Fi |
+| 3 | A permission prompt turns the card red and the badge counts it | Pass. An AskUserQuestion prompt turned the card red with a count in the menu bar |
+| 4 | Scanning the QR code lands in the Claude app | Not tried yet. Whether `claude.ai/code/session_…` opens the app or Safari is still open |
+| 5 | Chrome tab cast to a TV is readable from about 3 m | Pass, on a Google TV Streamer |
 
 ## Decisions
 
