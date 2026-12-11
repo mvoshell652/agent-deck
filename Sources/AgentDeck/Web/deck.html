@@ -35,7 +35,6 @@
   #deck::-webkit-scrollbar { display: none; }
   .col { flex: 0 0 var(--col); display: flex; flex-direction: column; min-height: 0;
     background: var(--card); border: 2px solid var(--line); border-radius: 16px; overflow: hidden; }
-  .col.stale { opacity: 0.45; }
 
   .col-head { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
   .pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 999px;
@@ -157,9 +156,9 @@
         el = document.createElement("section");
         columns.set(s.id, el);
       }
-      const key = JSON.stringify([s.status, s.stale, s.title, s.project, s.attention, s.handoffURL, s.timeline.map((i) => i.id)]);
+      const key = JSON.stringify([s.status, s.title, s.project, s.attention, s.handoffURL, s.timeline.map((i) => i.id)]);
       if (el.dataset.key !== key) {
-        el.className = `col ${s.status}${s.stale ? " stale" : ""}`;
+        el.className = `col ${s.status}`;
         el.innerHTML = columnHTML(s);
         el.dataset.key = key;
       }
