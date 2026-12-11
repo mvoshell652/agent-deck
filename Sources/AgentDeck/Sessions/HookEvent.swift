@@ -10,7 +10,6 @@ struct HookEvent: Decodable, Sendable {
     let toolName: String?
     let message: String?
     let notificationType: String?
-    let lastAssistantMessage: String?
 
     private enum EnvelopeKeys: String, CodingKey {
         case receivedAt = "ts"
@@ -25,7 +24,6 @@ struct HookEvent: Decodable, Sendable {
         case toolName = "tool_name"
         case message
         case notificationType = "notification_type"
-        case lastAssistantMessage = "last_assistant_message"
     }
 
     init(from decoder: any Decoder) throws {
@@ -40,6 +38,5 @@ struct HookEvent: Decodable, Sendable {
         toolName = try payload.decodeIfPresent(String.self, forKey: .toolName)
         message = try payload.decodeIfPresent(String.self, forKey: .message)
         notificationType = try payload.decodeIfPresent(String.self, forKey: .notificationType)
-        lastAssistantMessage = try payload.decodeIfPresent(String.self, forKey: .lastAssistantMessage)
     }
 }

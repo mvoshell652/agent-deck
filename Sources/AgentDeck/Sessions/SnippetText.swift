@@ -1,10 +1,8 @@
 import Foundation
 
-/// Normalizes assistant text into a short, plain, single-line snippet.
+/// Normalizes assistant and prompt text into plain, single-line text.
 enum SnippetText {
-    static let maxLength = 280
-
-    static func clean(_ text: String) -> String {
+    static func clean(_ text: String, maxLength: Int = 600) -> String {
         var plain = text
         // [label](target) → label
         plain = plain.replacing(/\[([^\]]+)\]\([^)]*\)/) { String($0.output.1) }

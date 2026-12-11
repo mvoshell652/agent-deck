@@ -15,51 +15,67 @@
     --idle: #9aa4b2;
     --needs: #ff4d4f;
     --error: #ff9f43;
+    --prompt: #7cb7ff;
     --gap: 20px;
+    --col: 440px;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font: 24px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+    font: 22px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
   body { display: flex; flex-direction: column; }
 
-  header { display: flex; align-items: baseline; gap: 32px; padding: 20px 32px 12px; }
-  header h1 { margin: 0; font-size: 32px; font-weight: 600; letter-spacing: 0.02em; }
-  #counts { display: flex; gap: 28px; font-size: 26px; color: var(--muted); }
+  header { display: flex; align-items: baseline; gap: 28px; padding: 16px 32px 12px; white-space: nowrap; }
+  header h1 { margin: 0; font-size: 30px; font-weight: 600; }
+  #counts { display: flex; gap: 24px; font-size: 24px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
   #counts .needs { color: var(--needs); font-weight: 600; }
   #link { margin-left: auto; font-size: 18px; color: var(--muted); }
   #link.offline { color: var(--error); }
 
-  #deck { flex: 1; display: flex; gap: var(--gap); padding: 12px 32px 32px; overflow-x: auto; align-items: stretch; }
-  .col { flex: 0 0 clamp(380px, calc((100vw - 64px) / var(--n, 4) - var(--gap)), 620px);
-    display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 16px;
-    background: var(--card); border: 2px solid var(--line); min-height: 0; }
+  #deck { flex: 1; min-height: 0; display: flex; gap: var(--gap); padding: 8px 32px 24px; overflow-x: auto; scrollbar-width: none; }
+  #deck::-webkit-scrollbar { display: none; }
+  .col { flex: 0 0 var(--col); display: flex; flex-direction: column; min-height: 0;
+    background: var(--card); border: 2px solid var(--line); border-radius: 16px; overflow: hidden; }
   .col.stale { opacity: 0.45; }
 
-  .pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px;
-    padding: 6px 16px; border-radius: 999px; font-size: 22px; font-weight: 600; background: #1f252e; }
-  .pill::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: currentColor; }
+  .col-head { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 999px;
+    font-size: 20px; font-weight: 600; background: #1f252e; }
+  .pill::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
   .working .pill { color: var(--working); }
   .idle .pill, .done .pill { color: var(--idle); }
   .error .pill { color: var(--error); }
   .needs-you .pill { color: #fff; background: var(--needs); }
-
-  .title { margin: 0; font-size: 40px; font-weight: 700; line-height: 1.15;
+  .title { margin: 10px 0 0; font-size: 32px; font-weight: 700; line-height: 1.15;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .project { margin-top: -8px; font-size: 24px; color: var(--muted); }
-  .tool { font: 600 24px ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); }
-  .snippet { margin: 0; color: #d0d6de; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
-  .attention { margin: 0; font-size: 30px; font-weight: 700; color: #fff; }
+  .project { margin-top: 4px; font-size: 20px; color: var(--muted); }
 
-  .handoff { margin-top: auto; display: flex; align-items: center; gap: 16px; }
-  .handoff img { width: 120px; height: 120px; border-radius: 8px; background: #fff; padding: 6px; image-rendering: pixelated; }
-  .handoff span { font-size: 20px; color: var(--muted); }
-  .time { font-size: 20px; color: var(--muted); }
+  .attention { margin: 0; padding: 14px 20px; background: var(--needs); color: #fff; font-size: 24px; font-weight: 700; }
 
-  .needs-you { border-color: var(--needs); background: #2a1215; animation: pulse 1.6s ease-in-out infinite; }
-  .needs-you .handoff img { width: 260px; height: 260px; }
-  .needs-you .handoff span { color: #fff; font-size: 24px; }
-  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.65); } 50% { box-shadow: 0 0 0 14px rgba(255, 77, 79, 0); } }
-  @media (prefers-reduced-motion: reduce) { .needs-you { animation: none; border-width: 4px; } }
+  .stream { flex: 1; min-height: 0; overflow: hidden; list-style: none; margin: 0; padding: 0;
+    -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
+  .item { padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  .item .meta { font-size: 16px; color: var(--muted); }
+  .item .body { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+  .reply .body { -webkit-line-clamp: 6; color: #e3e7ec; }
+  .prompt .body { -webkit-line-clamp: 4; color: var(--prompt); font-weight: 600; }
+  .tool { padding: 6px 20px; }
+  .tool .body { -webkit-line-clamp: 1; font: 18px ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); }
+  .tool .meta { display: none; }
+  .item.new { animation: arrive 900ms ease-out; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(-16px); background: #233041; } to { opacity: 1; transform: none; background: transparent; } }
+
+  .handoff { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid var(--line); }
+  .handoff img { width: 96px; height: 96px; border-radius: 6px; background: #fff; padding: 4px; image-rendering: pixelated; }
+  .handoff span { font-size: 18px; color: var(--muted); }
+
+  .needs-you { border-color: var(--needs); animation: pulse 1.6s ease-in-out infinite; }
+  .needs-you .handoff img { width: 200px; height: 200px; }
+  .needs-you .handoff span { color: #fff; font-size: 22px; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.65); } 50% { box-shadow: 0 0 0 12px rgba(255, 77, 79, 0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .needs-you { animation: none; border-width: 4px; }
+    .item.new { animation: none; }
+  }
 
   #empty { margin: auto; font-size: 32px; color: var(--muted); }
 </style>
@@ -70,64 +86,171 @@
   <div id="counts" aria-live="polite"></div>
   <div id="link">connecting…</div>
 </header>
-<main id="deck" aria-live="polite"></main>
+<main id="deck"></main>
 
 <script>
   const deck = document.getElementById("deck");
   const counts = document.getElementById("counts");
   const link = document.getElementById("link");
-  let sessions = [];
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const columns = new Map();      // session id → column element (the original set)
+  const seenItems = new Map();    // session id → Set of item ids already shown
+  let clones = [];                // copies appended after the originals so the carousel loops seamlessly
 
   const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function ago(ms) {
+    if (!ms) return "";
     const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
     if (s < 60) return `${s}s ago`;
     if (s < 3600) return `${Math.round(s / 60)}m ago`;
     return `${Math.round(s / 3600)}h ago`;
   }
 
-  function card(s) {
-    const needsYou = s.status === "needs-you";
-    const detail = needsYou && s.attention
-      ? `<p class="attention">${escapeHTML(s.attention)}</p>`
-      : (s.snippet ? `<p class="snippet">${escapeHTML(s.snippet)}</p>` : "");
-    const tool = s.tool && s.status === "working" ? `<div class="tool">${escapeHTML(s.tool)}</div>` : "";
+  function itemHTML(item, isNew) {
+    const who = item.kind === "prompt" ? "You · " : "";
+    return `<li class="item ${item.kind}${isNew ? " new" : ""}">
+      <div class="meta">${who}<span class="time" data-t="${item.time}">${ago(item.time)}</span></div>
+      <div class="body">${escapeHTML(item.text)}</div>
+    </li>`;
+  }
+
+  function columnHTML(s) {
+    const seen = seenItems.get(s.id);
+    const firstPaint = !seen;
+    const nextSeen = new Set(seen ?? []);
+    const stream = s.timeline.map((item) => {
+      const isNew = !firstPaint && !nextSeen.has(item.id);
+      nextSeen.add(item.id);
+      return itemHTML(item, isNew);
+    }).join("");
+    seenItems.set(s.id, nextSeen);
     const scanText = s.directLink ? "Scan to open this session" : "Scan, then find it in Code";
     return `
-      <section class="col ${s.status}${s.stale ? " stale" : ""}">
+      <div class="col-head">
         <span class="pill">${escapeHTML(s.statusLabel)}</span>
         <h2 class="title">${escapeHTML(s.title)}</h2>
         ${s.project ? `<div class="project">${escapeHTML(s.project)}</div>` : ""}
-        ${tool}
-        ${detail}
-        <div class="time" data-t="${s.updatedAt}">${ago(s.updatedAt)}</div>
-        <div class="handoff">
-          <img alt="QR code: ${escapeHTML(scanText)}" src="/qr/${encodeURIComponent(s.id)}.png?u=${encodeURIComponent(s.handoffURL)}">
-          <span>${scanText}</span>
-        </div>
-      </section>`;
+      </div>
+      ${s.status === "needs-you" && s.attention ? `<p class="attention">${escapeHTML(s.attention)}</p>` : ""}
+      <ol class="stream">${stream}</ol>
+      <div class="handoff">
+        <img alt="QR code: ${escapeHTML(scanText)}" src="/qr/${encodeURIComponent(s.id)}.png?u=${encodeURIComponent(s.handoffURL)}">
+        <span>${scanText}</span>
+      </div>`;
   }
 
+  // Columns are updated in place, in the server's fixed order, so nothing jumps and the carousel keeps its position.
   function render(list) {
-    sessions = list;
-    deck.style.setProperty("--n", Math.max(1, Math.min(list.length, 5)));
-    deck.innerHTML = list.length ? list.map(card).join("") : `<div id="empty">No Claude Code sessions</div>`;
+    const ids = new Set(list.map((s) => s.id));
+    for (const [id, el] of columns) {
+      if (!ids.has(id)) { el.remove(); columns.delete(id); seenItems.delete(id); }
+    }
+    document.getElementById("empty")?.remove();
+
+    let previous = null;
+    for (const s of list) {
+      let el = columns.get(s.id);
+      if (!el) {
+        el = document.createElement("section");
+        columns.set(s.id, el);
+      }
+      const key = JSON.stringify([s.status, s.stale, s.title, s.project, s.attention, s.handoffURL, s.timeline.map((i) => i.id)]);
+      if (el.dataset.key !== key) {
+        el.className = `col ${s.status}${s.stale ? " stale" : ""}`;
+        el.innerHTML = columnHTML(s);
+        el.dataset.key = key;
+      }
+      const expectedPosition = previous ? previous.nextSibling : deck.firstChild;
+      if (el !== expectedPosition) deck.insertBefore(el, expectedPosition);
+      previous = el;
+    }
+    if (!list.length) deck.insertAdjacentHTML("afterbegin", `<div id="empty">No Claude Code sessions</div>`);
+
+    renderCounts(list);
+    refreshClones();
+  }
+
+  function renderCounts(list) {
+    const needs = list.filter((s) => s.status === "needs-you");
     const tally = (status) => list.filter((s) => s.status === status).length;
     const parts = [];
-    const needs = tally("needs-you");
-    if (needs) parts.push(`<span class="needs">${needs} need you</span>`);
+    if (needs.length) parts.push(`<span class="needs">Needs you: ${needs.map((s) => escapeHTML(s.title)).join(", ")}</span>`);
     parts.push(`<span>${tally("working")} working</span>`, `<span>${tally("idle")} idle</span>`);
     counts.innerHTML = parts.join("");
-    document.title = needs ? `(${needs}) Agent Deck` : "Agent Deck";
+    document.title = needs.length ? `(${needs.length}) Agent Deck` : "Agent Deck";
   }
+
+  // MARK: carousel
+
+  const speed = 36;            // pixels per second
+  let position = 0;
+  let pausedUntil = 0;
+  let lastFrame = performance.now();
+
+  function originalsWidth() {
+    const cols = [...columns.values()];
+    if (!cols.length) return 0;
+    const gap = parseFloat(getComputedStyle(deck).columnGap) || 0;
+    return cols[cols.length - 1].offsetLeft + cols[cols.length - 1].offsetWidth + gap - cols[0].offsetLeft;
+  }
+
+  function overflowing() {
+    return originalsWidth() > deck.clientWidth;
+  }
+
+  function refreshClones() {
+    clones.forEach((c) => c.remove());
+    clones = [];
+    if (reduceMotion || !overflowing()) { position = Math.min(position, deck.scrollWidth - deck.clientWidth); return; }
+    for (const el of columns.values()) {
+      const copy = el.cloneNode(true);
+      copy.setAttribute("aria-hidden", "true");
+      copy.querySelectorAll(".item.new").forEach((i) => i.classList.remove("new"));
+      deck.appendChild(copy);
+      clones.push(copy);
+    }
+  }
+
+  function frame(now) {
+    const elapsed = Math.min(now - lastFrame, 100) / 1000;
+    lastFrame = now;
+    if (now > pausedUntil && clones.length) {
+      position += speed * elapsed;
+      const loop = originalsWidth();
+      if (loop > 0 && position >= loop) position -= loop;
+      deck.scrollLeft = position;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Someone touching the deck pauses the carousel for a while.
+  for (const type of ["wheel", "pointerdown", "touchstart", "keydown"]) {
+    addEventListener(type, () => { pausedUntil = performance.now() + 15000; }, { passive: true });
+  }
+  deck.addEventListener("scroll", () => { if (performance.now() < pausedUntil) position = deck.scrollLeft; }, { passive: true });
+
+  if (reduceMotion) {
+    // No continuous motion: step one column every 8 seconds.
+    setInterval(() => {
+      if (performance.now() < pausedUntil || !overflowing()) return;
+      const step = (columns.values().next().value?.offsetWidth ?? 0) + (parseFloat(getComputedStyle(deck).columnGap) || 0);
+      const max = deck.scrollWidth - deck.clientWidth;
+      deck.scrollLeft = deck.scrollLeft + step > max + 1 ? 0 : deck.scrollLeft + step;
+    }, 8000);
+  } else {
+    requestAnimationFrame(frame);
+  }
+  addEventListener("resize", refreshClones);
 
   setInterval(() => {
     document.querySelectorAll(".time").forEach((el) => { el.textContent = ago(Number(el.dataset.t)); });
   }, 1000);
 
-  // Live updates over Server-Sent Events; fall back to polling every 2 seconds.
+  // MARK: live updates (Server-Sent Events, polling as a fallback)
+
   let pollTimer = null;
   function poll() {
     fetch("/api/sessions", { cache: "no-store" })

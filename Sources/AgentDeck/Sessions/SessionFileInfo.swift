@@ -8,6 +8,7 @@ struct SessionFileInfo: Decodable, Sendable {
     let name: String?
     let status: String?
     let statusUpdatedAt: Date
+    let startedAt: Date?
     /// The Remote Control session id, such as `session_016Q…`.
     let bridgeSessionID: String?
     /// Whether the session's process is still running. Set by the scanner.
@@ -20,6 +21,7 @@ struct SessionFileInfo: Decodable, Sendable {
         case name
         case status
         case statusUpdatedAt
+        case startedAt
         case updatedAt
         case bridgeSessionID = "bridgeSessionId"
     }
@@ -35,6 +37,8 @@ struct SessionFileInfo: Decodable, Sendable {
             ?? container.decodeIfPresent(Double.self, forKey: .updatedAt)
             ?? 0
         statusUpdatedAt = Date(timeIntervalSince1970: milliseconds / 1000)
+        startedAt = try container.decodeIfPresent(Double.self, forKey: .startedAt)
+            .map { Date(timeIntervalSince1970: $0 / 1000) }
         bridgeSessionID = try container.decodeIfPresent(String.self, forKey: .bridgeSessionID)
     }
 }

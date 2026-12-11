@@ -18,6 +18,8 @@ Running log for the v0 prototype. Started 2026-12-10.
 
 - **Cast to TV (native, no Chrome tab): works.** Tested 2026-12-10 on a Google TV Streamer. The menu bar app finds receivers with Bonjour (`_googlecast._tcp`, name from the TXT record's `fn`). It opens TLS to port 8009 and speaks Cast v2 itself: hand-encoded `CastMessage` protobuf frames with no dependency, CONNECT, PING/PONG every 5 s, then LAUNCH of the community **DashCast** receiver (`84912283`). Once RECEIVER_STATUS reports its `transportId`, it sends `{"url": <deck>, "force": true}` on `urn:x-cast:es.offd.dashcast`. `force` makes the TV navigate straight to the deck, which avoids the HTTPS receiver blocking a plain-HTTP iframe. The page keeps its own SSE connection to the Mac.
 
+- **TweetDeck-style streams (2026-12-10, after Matthew's first look).** Each column is a stream of the session's last 25 items, newest at top: your prompts, Claude's replies, and one-line tool calls (`Bash · Build the package`). They come from the transcript, read backwards in 1 MB chunks up to 8 MB, skipping tool-result lines without parsing. Columns keep a **fixed order by session start**, so they never reshuffle. New items slide in. The deck **carousels** slowly (about 36 px/s) and loops seamlessly, pausing for 15 s when touched. With Reduce Motion, it steps one column every 8 s instead. Sessions that need you are listed by name in the header, because the fixed order means their column can be off-screen. The menu bar list still puts needs-you first.
+
 ## Judgment calls
 
 - `idle_prompt` notifications ("waiting for your input", sent about 60 s after every reply) do **not** count as needs-you, or every idle card would turn red.
@@ -27,7 +29,7 @@ Running log for the v0 prototype. Started 2026-12-10.
 
 ## Risks
 
-- **No auth on the LAN server.** Anyone on the network can read session titles, current tools and reply snippets. The server binds only to the LAN address, and requests with an unexpected `Host` header get 403, which blocks DNS-rebinding pages. Don't run it on untrusted Wi-Fi.
+- **No auth on the LAN server.** Anyone on the network can read session titles, your recent prompts, Claude's replies and tool-call summaries such as Bash command descriptions. The server binds only to the LAN address, and requests with an unexpected `Host` header get 403, which blocks DNS-rebinding pages. Don't run it on untrusted Wi-Fi.
 - **The event log holds prompts and tool output.** The hook runs with `umask 077`, so `~/.agentdeck` is readable only by you. The log rotates at 50 MB to `events.jsonl.1`. That's about 1.5 MB per 10 minutes with around 15 busy sessions.
 - **Undocumented sources.** The session files and the Remote Control URL format are internal to Claude Code and could change in any release.
 - **Cast TLS accepts any certificate.** Chromecasts present self-signed certificates, so the client doesn't validate them. That's normal for Cast senders, but a spoofed device on the LAN could receive the deck URL.

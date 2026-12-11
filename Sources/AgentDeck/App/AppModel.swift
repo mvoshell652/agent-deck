@@ -47,16 +47,16 @@ final class AppModel {
         }
     }
 
-    /// Pulls new hook events and session files, refreshes snippets, and pushes changes to the deck.
+    /// Pulls new hook events and session files, refreshes session streams, and pushes changes to the deck.
     private func refresh() async {
         let events = await tailer.readNewEvents()
         let files = await SessionFileScanner.scan()
         store.apply(events)
         store.merge(files, now: .now)
 
-        for request in store.takeSnippetRequests() {
-            if let text = await TranscriptReader.lastAssistantText(at: request.path) {
-                store.setSnippet(text, for: request.id)
+        for request in store.takeTimelineRequests() {
+            if let items = await TranscriptReader.recentTimeline(at: request.path) {
+                store.setTimeline(items, for: request.id)
             }
         }
         store.refreshTimers(now: .now)
@@ -69,7 +69,7 @@ final class AppModel {
     }
 
     private func sessionsJSON() -> Data {
-        (try? encoder.encode(store.orderedSessions.map(DeckSession.init))) ?? Data("[]".utf8)
+        (try? encoder.encode(store.deckSessions.map(DeckSession.init))) ?? Data("[]".utf8)
     }
 
     // MARK: - Routes

@@ -16,10 +16,15 @@ final class SessionStore {
         "AskUserQuestion": "Waiting for your answer",
         "ExitPlanMode": "Waiting for plan approval",
     ]
-    /// Sessions whose snippet should be re-read from the transcript.
-    @ObservationIgnored private(set) var snippetsToRefresh: Set<String> = []
+    /// Sessions whose stream should be re-read from the transcript.
+    @ObservationIgnored private(set) var timelinesToRefresh: Set<String> = []
 
-    /// Sessions in deck order: needs-you first, then most recently active.
+    /// Deck columns: a fixed order by session start, so columns never jump around.
+    var deckSessions: [AgentSession] {
+        sessions.values.sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }
+    }
+
+    /// Menu order: needs-you first, then most recently active.
     var orderedSessions: [AgentSession] {
         sessions.values.sorted {
             if $0.status.rank != $1.status.rank { return $0.status.rank < $1.status.rank }
@@ -40,17 +45,18 @@ final class SessionStore {
 
     private func apply(_ event: HookEvent) {
         var session = sessions[event.sessionID]
-            ?? AgentSession(id: event.sessionID, cwd: event.cwd, lastUpdate: event.receivedAt)
+            ?? AgentSession(id: event.sessionID, cwd: event.cwd, lastUpdate: event.receivedAt, startedAt: event.receivedAt)
         if !event.cwd.isEmpty { session.cwd = event.cwd }
         if let path = event.transcriptPath { session.transcriptPath = path }
         session.lastUpdate = max(session.lastUpdate, event.receivedAt)
         session.lastHookAt = event.receivedAt
+        timelinesToRefresh.insert(session.id)
 
         switch event.name {
         case "SessionStart":
             session.status = .idle
             session.attention = nil
-            snippetsToRefresh.insert(session.id)
+            timelinesToRefresh.insert(session.id)
         case "UserPromptSubmit":
             session.status = .working
             session.attention = nil
@@ -65,7 +71,7 @@ final class SessionStore {
         case "PostToolUse":
             session.status = .working
             session.attention = nil
-            snippetsToRefresh.insert(session.id)
+            timelinesToRefresh.insert(session.id)
         case "Notification":
             // idle_prompt fires 60 s after every reply; treating it as needs-you would turn every idle card red.
             if event.notificationType != "idle_prompt" {
@@ -75,11 +81,6 @@ final class SessionStore {
         case "Stop":
             session.status = .idle
             session.attention = nil
-            if let text = event.lastAssistantMessage.map(SnippetText.clean), !text.isEmpty {
-                session.snippet = text
-            } else {
-                snippetsToRefresh.insert(session.id)
-            }
         case "SessionEnd":
             session.status = .done
             session.attention = nil
@@ -98,15 +99,16 @@ final class SessionStore {
 
         for info in alive {
             var session = sessions[info.sessionID]
-                ?? AgentSession(id: info.sessionID, cwd: info.cwd, lastUpdate: info.statusUpdatedAt)
+                ?? AgentSession(id: info.sessionID, cwd: info.cwd, lastUpdate: info.statusUpdatedAt, startedAt: info.startedAt ?? info.statusUpdatedAt)
             session.name = info.name
             session.bridgeSessionID = info.bridgeSessionID
+            if let started = info.startedAt { session.startedAt = started }
             session.pid = info.pid
             if session.cwd.isEmpty { session.cwd = info.cwd }
             if session.transcriptPath == nil,
                let path = TranscriptReader.defaultPath(cwd: info.cwd, sessionID: info.sessionID) {
                 session.transcriptPath = path
-                snippetsToRefresh.insert(session.id)
+                timelinesToRefresh.insert(session.id)
             }
             // The file wins only when it is newer than the last hook event.
             if session.lastHookAt.map({ info.statusUpdatedAt > $0 }) ?? true {
@@ -131,19 +133,19 @@ final class SessionStore {
         }
     }
 
-    // MARK: - Snippets and timers
+    // MARK: - Streams and timers
 
-    func takeSnippetRequests() -> [(id: String, path: String)] {
-        let requests = snippetsToRefresh.compactMap { id in
+    func takeTimelineRequests() -> [(id: String, path: String)] {
+        let requests = timelinesToRefresh.compactMap { id in
             sessions[id]?.transcriptPath.map { (id: id, path: $0) }
         }
-        snippetsToRefresh.removeAll()
+        timelinesToRefresh.removeAll()
         return requests
     }
 
-    func setSnippet(_ text: String, for id: String) {
-        guard sessions[id]?.snippet != text else { return }
-        sessions[id]?.snippet = text
+    func setTimeline(_ items: [TimelineItem], for id: String) {
+        guard sessions[id]?.timeline != items else { return }
+        sessions[id]?.timeline = items
     }
 
     /// Marks stale sessions and drops finished or abandoned ones.

@@ -41,10 +41,20 @@ struct SessionStoreTests {
         #expect(store.sessions["s1"]?.status == .idle)
     }
 
-    @Test func stopKeepsTheLastReplyAsSnippet() {
-        store.apply([.fixture("Stop", lastAssistantMessage: "Done.\n\nAll **tests** pass, see [PR](https://x)")])
+    @Test func stopMeansIdle() {
+        store.apply([.fixture("UserPromptSubmit"), .fixture("Stop")])
         #expect(store.sessions["s1"]?.status == .idle)
-        #expect(store.sessions["s1"]?.snippet == "Done. All tests pass, see PR")
+    }
+
+    @Test func deckColumnsKeepTheirOrderWhenStatusChanges() {
+        store.apply([
+            .fixture("SessionStart", session: "first", at: 1_000),
+            .fixture("SessionStart", session: "second", at: 2_000),
+            .fixture("Notification", session: "second", at: 3_000, notificationType: "permission_prompt"),
+            .fixture("PreToolUse", session: "first", at: 4_000, tool: "Bash"),
+        ])
+        #expect(store.deckSessions.map(\.id) == ["first", "second"])
+        #expect(store.orderedSessions.map(\.id) == ["second", "first"])
     }
 
     @Test func staleAfterTenQuietMinutesButNeverWhenItNeedsYou() {

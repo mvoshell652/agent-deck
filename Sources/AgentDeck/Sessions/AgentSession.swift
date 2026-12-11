@@ -7,10 +7,13 @@ struct AgentSession: Identifiable, Sendable {
     var name: String?
     var status: SessionStatus = .idle
     var tool: String?
-    var snippet: String?
+    /// Recent prompts, replies and tool calls, newest first.
+    var timeline: [TimelineItem] = []
     /// Why the session needs you, such as a permission request.
     var attention: String?
     var lastUpdate: Date
+    /// When the session started; fixes its column position on the deck.
+    var startedAt: Date
     var lastHookAt: Date?
     var transcriptPath: String?
     var bridgeSessionID: String?

@@ -8,8 +8,7 @@ struct DeckSession: Encodable, Sendable {
     let project: String?
     let status: String
     let statusLabel: String
-    let tool: String?
-    let snippet: String?
+    let timeline: [TimelineItem]
     let attention: String?
     let updatedAt: Double
     let stale: Bool
@@ -22,8 +21,7 @@ struct DeckSession: Encodable, Sendable {
         project = session.title == session.projectName ? nil : session.projectName
         status = session.status.rawValue
         statusLabel = session.status.label
-        tool = session.tool
-        snippet = session.snippet
+        timeline = session.timeline
         attention = session.attention
         updatedAt = (session.lastUpdate.timeIntervalSince1970 * 1000).rounded()
         stale = session.isStale
