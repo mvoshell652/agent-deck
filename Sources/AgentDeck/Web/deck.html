@@ -178,7 +178,7 @@
     const tally = (status) => list.filter((s) => s.status === status).length;
     const parts = [];
     if (needs.length) parts.push(`<span class="needs">Needs you: ${needs.map((s) => escapeHTML(s.title)).join(", ")}</span>`);
-    parts.push(`<span>${tally("working")} working</span>`, `<span>${tally("idle")} idle</span>`);
+    parts.push(`<span>${tally("working")} working</span>`);
     counts.innerHTML = parts.join("");
     document.title = needs.length ? `(${needs.length}) Agent Deck` : "Agent Deck";
   }

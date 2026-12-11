@@ -46,6 +46,16 @@ struct SessionStoreTests {
         #expect(store.sessions["s1"]?.status == .idle)
     }
 
+    @Test func staleIdleSessionsLeaveTheDeckButStayInTheMenu() {
+        store.apply([
+            .fixture("Stop", session: "parked", at: 1_000),
+            .fixture("PreToolUse", session: "busy", at: 1_000, tool: "Bash"),
+        ])
+        store.refreshTimers(now: Date(timeIntervalSince1970: 1_000 + 11 * 60))
+        #expect(store.deckSessions.map(\.id) == ["busy"])
+        #expect(Set(store.orderedSessions.map(\.id)) == ["parked", "busy"])
+    }
+
     @Test func deckColumnsKeepTheirOrderWhenStatusChanges() {
         store.apply([
             .fixture("SessionStart", session: "first", at: 1_000),

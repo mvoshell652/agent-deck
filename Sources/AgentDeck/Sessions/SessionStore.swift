@@ -19,9 +19,12 @@ final class SessionStore {
     /// Sessions whose stream should be re-read from the transcript.
     @ObservationIgnored private(set) var timelinesToRefresh: Set<String> = []
 
-    /// Deck columns: a fixed order by session start, so columns never jump around.
+    /// Deck columns: sessions that need you or are active, in a fixed order by session start so columns never jump.
+    /// An idle session stays until it goes stale, so a just-finished reply can still be read.
     var deckSessions: [AgentSession] {
-        sessions.values.sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }
+        sessions.values
+            .filter { !($0.status == .idle && $0.isStale) }
+            .sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }
     }
 
     /// Menu order: needs-you first, then most recently active.
