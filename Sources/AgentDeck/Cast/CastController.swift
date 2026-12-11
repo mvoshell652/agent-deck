@@ -6,8 +6,9 @@ import Security
 /// Casts the deck to a Chromecast or Google TV with a minimal Cast v2 client.
 ///
 /// Flow: TLS to the device on its Bonjour endpoint (port 8009), CONNECT to `receiver-0`, LAUNCH the
-/// DashCast receiver, wait for RECEIVER_STATUS to report its `transportId`, CONNECT to it, then send the
-/// deck URL with `force: true` so the TV navigates straight to the page. A PING every 5 s keeps it open.
+/// DashCast receiver, wait for RECEIVER_STATUS to report its `transportId` and its DashCast namespace, CONNECT
+/// to it, then send the deck URL with `force: true` so the TV navigates straight to the page. A PING every 5 s
+/// keeps it open.
 @MainActor
 @Observable
 final class CastController {
@@ -15,7 +16,6 @@ final class CastController {
 
     /// The community DashCast receiver: loads any URL. Not supported by Google.
     @ObservationIgnored let receiverAppID = "84912283"
-    @ObservationIgnored private let dashCastNamespace = "urn:x-cast:es.offd.dashcast"
     @ObservationIgnored private let connectionNamespace = "urn:x-cast:com.google.cast.tp.connection"
     @ObservationIgnored private let heartbeatNamespace = "urn:x-cast:com.google.cast.tp.heartbeat"
     @ObservationIgnored private let receiverNamespace = "urn:x-cast:com.google.cast.receiver"
@@ -139,7 +139,11 @@ final class CastController {
             }
             return
         }
-        guard transportID == nil, let transport = app["transportId"] as? String, let deckURL else { return }
+        // DashCast has renamed its namespace before (es.offd → com.madmod), so use whichever one it registers.
+        // Until it registers one, its page isn't listening yet and a URL sent now would be lost.
+        let namespaces = (app["namespaces"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
+        guard transportID == nil, let transport = app["transportId"] as? String, let deckURL,
+              let dashCastNamespace = namespaces.first(where: { $0.hasSuffix(".dashcast") }) else { return }
         transportID = transport
         appSessionID = app["sessionId"] as? String
         send(namespace: connectionNamespace, ["type": "CONNECT"], to: transport)
