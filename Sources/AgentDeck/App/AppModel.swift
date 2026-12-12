@@ -60,6 +60,7 @@ final class AppModel {
             }
         }
         store.refreshTimers(now: .now)
+        if let deckURL { cast.resumeIfNeeded(url: deckURL, devices: castDevices.devices) }
 
         let snapshot = sessionsJSON()
         if snapshot != lastSnapshot {

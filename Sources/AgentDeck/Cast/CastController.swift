@@ -29,6 +29,16 @@ final class CastController {
     @ObservationIgnored private var deviceName = ""
     @ObservationIgnored private var heartbeat: Task<Void, Never>?
     @ObservationIgnored private var launchTimeout: Task<Void, Never>?
+    @ObservationIgnored private var lastResumeAttempt = Date.distantPast
+    /// Set while recasting on our own: check what the TV is doing before launching anything.
+    @ObservationIgnored private var isResuming = false
+
+    /// The device the deck is meant to be on. It survives app restarts, so the TV comes back without recasting;
+    /// choosing Stop, or another app taking over the TV, clears it.
+    @ObservationIgnored private var rememberedDeviceID: String? {
+        get { UserDefaults.standard.string(forKey: "castDeviceID") }
+        set { UserDefaults.standard.set(newValue, forKey: "castDeviceID") }
+    }
 
     var castingDeviceName: String? {
         if case let .casting(device) = state { return device }
@@ -37,8 +47,23 @@ final class CastController {
 
     // MARK: - Public
 
+    /// Recasts to the remembered device when the deck isn't on it, such as after the app restarts or the
+    /// connection drops. Tries at most every 30 seconds.
+    func resumeIfNeeded(url: URL, devices: [CastDevice], now: Date = .now) {
+        guard let rememberedDeviceID, now.timeIntervalSince(lastResumeAttempt) >= 30,
+              let device = devices.first(where: { $0.id == rememberedDeviceID }) else { return }
+        switch state {
+        case .idle, .failed: break
+        case .connecting, .casting: return
+        }
+        lastResumeAttempt = now
+        cast(url, to: device)
+        isResuming = true
+    }
+
     func cast(_ url: URL, to device: CastDevice) {
         disconnect()
+        rememberedDeviceID = device.id
         deckURL = url
         deviceName = device.name
         state = .connecting(device: device.name)
@@ -58,6 +83,7 @@ final class CastController {
     }
 
     func stop() {
+        rememberedDeviceID = nil
         if let appSessionID {
             send(namespace: receiverNamespace, ["type": "STOP", "sessionId": appSessionID, "requestId": nextRequestID()])
         }
@@ -80,7 +106,11 @@ final class CastController {
         switch newState {
         case .ready:
             send(namespace: connectionNamespace, ["type": "CONNECT"])
-            send(namespace: receiverNamespace, ["type": "LAUNCH", "appId": receiverAppID, "requestId": nextRequestID()])
+            if isResuming {
+                send(namespace: receiverNamespace, ["type": "GET_STATUS", "requestId": nextRequestID()])
+            } else {
+                launchReceiver()
+            }
             startHeartbeat()
             receive()
         case let .failed(error), let .waiting(error):
@@ -128,12 +158,36 @@ final class CastController {
         }
     }
 
+    private func launchReceiver() {
+        send(namespace: receiverNamespace, ["type": "LAUNCH", "appId": receiverAppID, "requestId": nextRequestID()])
+    }
+
     private func receiverStatusChanged(_ object: [String: Any]) {
         let status = object["status"] as? [String: Any]
         let applications = status?["applications"] as? [[String: Any]] ?? []
+
+        if isResuming {
+            isResuming = false
+            let dashCastRunning = applications.contains { $0["appId"] as? String == receiverAppID }
+            let otherAppInUse = applications.contains {
+                $0["appId"] as? String != receiverAppID && $0["isIdleScreen"] as? Bool != true
+            }
+            if otherAppInUse && !dashCastRunning {
+                // Someone is using the TV: don't take it over, and stop trying.
+                rememberedDeviceID = nil
+                disconnect()
+                state = .idle
+                return
+            }
+            if !dashCastRunning {
+                launchReceiver()
+                return
+            }
+        }
         guard let app = applications.first(where: { $0["appId"] as? String == receiverAppID }) else {
-            // Something else took over the TV.
+            // Something else took over the TV: leave it alone.
             if castingDeviceName != nil {
+                rememberedDeviceID = nil
                 disconnect()
                 state = .idle
             }
@@ -184,6 +238,7 @@ final class CastController {
     }
 
     private func disconnect() {
+        isResuming = false
         heartbeat?.cancel()
         launchTimeout?.cancel()
         heartbeat = nil
