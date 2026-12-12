@@ -11,6 +11,8 @@ final class DeckServer {
     private var streams: [ObjectIdentifier: NWConnection] = [:]
     private var latestEvent: Data?
     private let router: Router
+    /// Reports why the listener can't take connections (nil once it can), such as macOS Local Network privacy.
+    var onProblem: (@MainActor (String?) -> Void)?
     private(set) var url: URL?
     /// The only `Host` header accepted, which blocks DNS-rebinding pages from reading the API.
     private var allowedHost: String?
@@ -30,6 +32,15 @@ final class DeckServer {
         let listener = try NWListener(using: parameters)
         listener.newConnectionHandler = { [weak self] connection in
             MainActor.assumeIsolated { self?.accept(connection) }
+        }
+        listener.stateUpdateHandler = { [weak self] state in
+            MainActor.assumeIsolated {
+                switch state {
+                case .ready: self?.onProblem?(nil)
+                case let .waiting(error), let .failed(error): self?.onProblem?(error.localizedDescription)
+                default: break
+                }
+            }
         }
         listener.start(queue: .main)
         self.listener = listener

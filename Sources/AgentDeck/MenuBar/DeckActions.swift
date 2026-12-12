@@ -13,8 +13,9 @@ struct DeckActions: View {
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
-            } else if let serverError {
-                Text("Deck server failed: \(serverError)")
+            }
+            if let serverError {
+                Text("TVs and phones can't reach the deck: \(serverError). Check Local Network in Privacy & Security.")
                     .font(.caption)
                     .foregroundStyle(.red)
             }

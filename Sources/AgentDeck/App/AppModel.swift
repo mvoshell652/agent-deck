@@ -27,6 +27,7 @@ final class AppModel {
             guard let self else { return .notFound() }
             return self.route(request)
         }
+        server.onProblem = { [weak self] problem in self?.serverError = problem }
         do {
             try server.start(port: Self.port)
             deckURL = server.url

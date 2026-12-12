@@ -30,8 +30,12 @@ final class CastController {
     @ObservationIgnored private var heartbeat: Task<Void, Never>?
     @ObservationIgnored private var launchTimeout: Task<Void, Never>?
     @ObservationIgnored private var lastResumeAttempt = Date.distantPast
-    /// Set while recasting on our own: check what the TV is doing before launching anything.
+    /// Every cast asks the TV what it's running before launching anything.
+    @ObservationIgnored private var awaitingFirstStatus = false
+    /// Set while recasting on our own: back off if someone is using the TV.
     @ObservationIgnored private var isResuming = false
+    /// Set after stopping a leftover DashCast, so its disappearance isn't read as another app taking over.
+    @ObservationIgnored private var isRelaunching = false
 
     /// The device the deck is meant to be on. It survives app restarts, so the TV comes back without recasting;
     /// choosing Stop, or another app taking over the TV, clears it.
@@ -106,11 +110,8 @@ final class CastController {
         switch newState {
         case .ready:
             send(namespace: connectionNamespace, ["type": "CONNECT"])
-            if isResuming {
-                send(namespace: receiverNamespace, ["type": "GET_STATUS", "requestId": nextRequestID()])
-            } else {
-                launchReceiver()
-            }
+            awaitingFirstStatus = true
+            send(namespace: receiverNamespace, ["type": "GET_STATUS", "requestId": nextRequestID()])
             startHeartbeat()
             receive()
         case let .failed(error), let .waiting(error):
@@ -166,23 +167,36 @@ final class CastController {
         let status = object["status"] as? [String: Any]
         let applications = status?["applications"] as? [[String: Any]] ?? []
 
-        if isResuming {
-            isResuming = false
+        if awaitingFirstStatus {
+            awaitingFirstStatus = false
             let dashCastRunning = applications.contains { $0["appId"] as? String == receiverAppID }
             let otherAppInUse = applications.contains {
                 $0["appId"] as? String != receiverAppID && $0["isIdleScreen"] as? Bool != true
             }
-            if otherAppInUse && !dashCastRunning {
+            if isResuming && otherAppInUse && !dashCastRunning {
                 // Someone is using the TV: don't take it over, and stop trying.
                 rememberedDeviceID = nil
                 disconnect()
                 state = .idle
                 return
             }
-            if !dashCastRunning {
-                launchReceiver()
+            if let leftover = applications.first(where: { $0["appId"] as? String == receiverAppID }),
+               let sessionID = leftover["sessionId"] as? String {
+                // Once DashCast has loaded the deck, the page replaced DashCast's own code, so nothing is listening
+                // for a new address any more. Only a fresh launch works.
+                isRelaunching = true
+                send(namespace: receiverNamespace, ["type": "STOP", "sessionId": sessionID, "requestId": nextRequestID()])
                 return
             }
+            launchReceiver()
+            return
+        }
+        if isRelaunching {
+            if !applications.contains(where: { $0["appId"] as? String == receiverAppID }) {
+                isRelaunching = false
+                launchReceiver()
+            }
+            return
         }
         guard let app = applications.first(where: { $0["appId"] as? String == receiverAppID }) else {
             // Something else took over the TV: leave it alone.
@@ -238,7 +252,9 @@ final class CastController {
     }
 
     private func disconnect() {
+        awaitingFirstStatus = false
         isResuming = false
+        isRelaunching = false
         heartbeat?.cancel()
         launchTimeout?.cancel()
         heartbeat = nil
